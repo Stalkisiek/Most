@@ -1,0 +1,14 @@
+.venv/
+.tools/
+models/
+runtime/
+__pycache__/
+*.py[cod]
+*.lock
+*.log
+*.part
+.env
+.env.*
+tests/*.png
+tests/*.wav
+Most *.txt
