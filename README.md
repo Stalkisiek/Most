@@ -17,7 +17,7 @@ You need 64-bit Windows, an NVIDIA GPU with a CUDA 12 compatible driver, Python 
 3. Leave **Auto-detect** selected to switch languages after each pause. If short phrases are misidentified, select **Polish → English** or **English → Polish**.
 4. Click **Start listening** and start the call or play a recording. The translation appears after a short pause. Click **Stop** to end capture.
 
-Most hears every app playing through the selected output. Pause unrelated audio for better results. Your own microphone usually does not play through that output. Select a microphone as the source if you want to translate your own voice. Most uses one source at a time.
+The label beside the device menu shows which source Most uses. **System audio** captures every app playing through the selected output. You may hear your own voice there if microphone monitoring is enabled. **Microphone** captures the selected input directly. Most uses one source at a time.
 
 To switch devices, stop listening, open **Settings**, click **Refresh devices** and select the new source. If the device is missing, check which output your calling app uses.
 
@@ -31,7 +31,7 @@ To switch devices, stop listening, open **Settings**, click **Refresh devices** 
 
 Shortcuts work while Most has focus. Use the pin button to keep the full window on top. In **Settings**, adjust the translation text size, pause between phrases and maximum segment length. A shorter pause displays results sooner. A longer pause keeps more of a slow sentence together.
 
-Choose **Type text** to translate up to 700 characters. You can copy individual translations to the Windows clipboard. To keep the conversation, stop listening, wait for the last translation and use the download button beside **Conversation history**. The text file contains both languages in chronological order.
+Choose **Type text** to translate up to 700 characters. The latest translation appears at the top, with earlier entries under **Previous translations**. You can copy individual translations to the Windows clipboard. To keep the conversation, stop listening, wait for the last translation and use the download button beside **Previous translations**. The text file includes the latest entry and both languages in chronological order.
 
 ## Privacy and limitations
 

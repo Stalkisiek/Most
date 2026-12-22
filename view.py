@@ -31,6 +31,18 @@ QTest.keyClick(win,Qt.Key_Escape)
 ctl.result.emit("11:45:00","pl","OK, 10:00.","Okay, ten o’clock.")
 QTest.qWait(200)
 dump("active")
+win.resize(900,780)
+win.setProperty("zoom",-4)
+for i in range(1,13):
+    ctl.result.emit(f"11:45:{i:02}","pl",f"OK, {i}:00.",f"Okay, {i}:00.")
+QTest.qWait(250)
+history=win.findChild(QQuickItem,"history")
+top=history.property("contentY")
+visible=[row.property("clock") for row in history.property("contentItem").childItems()
+         if row.property("clock") and row.height()>0 and row.y()>=top
+         and row.y()+row.height()<=top+history.height()]
+assert len(visible)>=8 and "11:45:11" in visible and "11:45:12" not in visible, visible
+dump("history")
 QTest.keyClick(win,Qt.Key_F8)
 dump("mini")
 QTest.keyClick(win,Qt.Key_F8)

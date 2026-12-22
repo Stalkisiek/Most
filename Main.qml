@@ -17,7 +17,7 @@ ApplicationWindow {
     readonly property color dim: "#60677e"
     readonly property color violet: "#6046dc"
     readonly property color edge: "#e1e3ee"
-    readonly property int pad: width < 760 ? 18 : 30
+    readonly property int pad: width < 760 ? 10 : 16
     property bool loaded: false
     property bool listening: false
     property bool changing: false
@@ -83,7 +83,8 @@ ApplicationWindow {
         function onResult(stamp,lang,source,target) {
             log.insert(0,{clock:stamp,code:lang,original:source,translated:target})
             history.positionViewAtBeginning()
-            latest.contentY=0
+            // After wrapping settles, keep the translation in view even for long originals.
+            Qt.callLater(latest.revealTranslation)
             captions.contentY=0
         }
         function onFailure(message) { win.problem=message; problemBox.open() }
@@ -140,7 +141,7 @@ ApplicationWindow {
         leftPadding: 13; rightPadding: 33
         font.family:"Segoe UI"; font.pixelSize:14
         opacity: enabled ? 1 : .6
-        contentItem: Txt { text:ch.displayText; font.weight:Font.Medium; elide: Text.ElideRight }
+        contentItem: Txt { text:ch.displayText; font.pixelSize:ch.font.pixelSize; font.weight:Font.Medium; elide: Text.ElideRight }
         background: Rectangle {radius:10;color:ch.hovered?"#f7f6ff":"white";border.color:ch.visualFocus||ch.popup.visible?win.violet:win.edge}
         indicator: Glyph { name:"down";px:15;x:ch.width-25;y:(ch.height-height)/2 }
         delegate: ItemDelegate {
@@ -158,7 +159,7 @@ ApplicationWindow {
     component Language: Row {
         id: lang
         property bool polish: true
-        spacing: 9
+        spacing: 6
         Rectangle {
             width:24;height:17;radius:3;anchors.verticalCenter:parent.verticalCenter
             color:lang.polish?"white":"#254692"
@@ -182,7 +183,7 @@ ApplicationWindow {
             }
             Rectangle {anchors.fill:parent;radius:3;color:"transparent";border.color:"#18000030"}
         }
-        Txt {text:lang.polish?"Polish":"English";font.pixelSize:16;font.weight:Font.DemiBold}
+        Txt {text:lang.polish?"Polish":"English";font.pixelSize:14;font.weight:Font.DemiBold}
     }
 
     Rectangle {
@@ -211,19 +212,19 @@ ApplicationWindow {
     }
     Rectangle {
         id: header;visible:!win.compact
-        width:parent.width;height:66;color:"white"
+        width:parent.width;height:50;color:"white"
         RowLayout {
-            anchors.fill:parent;anchors.leftMargin:win.pad;anchors.rightMargin:win.pad;spacing:10
-            Image {source:"most.png";sourceSize:Qt.size(80,80);Layout.preferredWidth:36;Layout.preferredHeight:36}
-            Txt {text:"Most";font.pixelSize:24;font.weight:Font.Bold;font.letterSpacing:-.8}
-            Rectangle {Layout.leftMargin:7;Layout.rightMargin:7;implicitWidth:1;implicitHeight:21;color:win.edge}
-            Txt {text:"Live Translator";color:win.dim;font.pixelSize:15}
+            anchors.fill:parent;anchors.leftMargin:win.pad;anchors.rightMargin:win.pad;spacing:6
+            Image {source:"most.png";sourceSize:Qt.size(64,64);Layout.preferredWidth:29;Layout.preferredHeight:29}
+            Txt {text:"Most";font.pixelSize:20;font.weight:Font.Bold;font.letterSpacing:-.6}
+            Rectangle {Layout.leftMargin:5;Layout.rightMargin:5;implicitWidth:1;implicitHeight:17;color:win.edge}
+            Txt {text:"Live Translator";color:win.dim;font.pixelSize:13}
             Item {Layout.fillWidth:true}
             Rectangle {
-                implicitWidth: secure.width+23;implicitHeight:30;radius:15;color:"#e9f8f2"
+                implicitWidth: secure.width+18;implicitHeight:25;radius:13;color:"#e9f8f2"
                 Row {id:secure;anchors.centerIn:parent;spacing:6
                     Glyph {name:"lock";px:14;tint:"#14745b";anchors.verticalCenter:parent.verticalCenter}
-                    Txt {text:"On device";color:"#14745b";font.pixelSize:13;font.weight:Font.DemiBold}
+                    Txt {text:"On device";color:"#14745b";font.pixelSize:12;font.weight:Font.DemiBold}
                 }
                 ToolTip.visible:securityHover.hovered;ToolTip.text:"Audio and text stay on this computer."
                 HoverHandler{id:securityHover}
@@ -237,25 +238,31 @@ ApplicationWindow {
 
     ColumnLayout {
         visible:!win.compact
-        anchors {top:header.bottom;bottom:parent.bottom;left:parent.left;right:parent.right;margins:win.pad;topMargin:win.height<620?12:22;bottomMargin:14}
-        spacing: 13
+        anchors {top:header.bottom;bottom:parent.bottom;left:parent.left;right:parent.right;margins:win.pad;topMargin:10;bottomMargin:10}
+        spacing: 5
         Rectangle {
             id: card
+            readonly property int toolbarHeight: 46
+            readonly property int audioHeight: 52
+            readonly property int textInset: 8
+            readonly property int frameHeight: toolbarHeight + audioHeight + 4 + 2 * textInset
             Layout.fillWidth:true
-            Layout.preferredHeight: Math.max(312,Math.min(490,win.height*.535))
-            radius:22;color:"white";border.color:win.edge
+            // Reserve room for two short sentences, then grow for longer translations.
+            Layout.preferredHeight: !win.current ? 260
+                : Math.max(212, Math.min(Math.round(win.height * .44), frameHeight + Math.ceil(pair.implicitHeight)))
+            radius:15;color:"white";border.color:win.edge
             ColumnLayout {
                 anchors.fill:parent;anchors.margins:1;spacing:0
                 RowLayout {
-                    Layout.fillWidth:true;Layout.leftMargin:22;Layout.rightMargin:19;Layout.preferredHeight:68;spacing:15
+                    Layout.fillWidth:true;Layout.leftMargin:14;Layout.rightMargin:12;Layout.preferredHeight:card.toolbarHeight;spacing:10
                     Language {polish:mode.currentIndex!==2}
-                    Glyph {name:mode.currentIndex===0?"swap":"arrow";tint:win.violet;px:21}
+                    Glyph {name:mode.currentIndex===0?"swap":"arrow";tint:win.violet;px:18}
                     Language {polish:mode.currentIndex===2}
                     Item {Layout.fillWidth:true}
                     Choice {
                         id:mode;objectName:"mode"
                         model:["Auto-detect","Polish → English","English → Polish"]
-                        Layout.preferredWidth:175
+                        Layout.preferredWidth:160;implicitHeight:32;font.pixelSize:13
                         onActivated: backend.mode(["","pl","en"][currentIndex])
                     }
                 }
@@ -267,47 +274,51 @@ ApplicationWindow {
                         visible: !win.current
                         gradient:Gradient {GradientStop {position:0;color:"#ffffff"} GradientStop {position:.58;color:"#faf9ff"} GradientStop {position:1;color:"#ffffff"}}
                         Column {
-                            width:parent.width;anchors.centerIn:parent;spacing:8
-                            Wave {width:Math.min(365,parent.width*.6);height:Math.min(89,card.height*.19);anchors.horizontalCenter:parent.horizontalCenter;running:win.listening||!win.loaded;level:win.loaded?win.volume:.3}
-                            Txt {anchors.horizontalCenter:parent.horizontalCenter;text:!win.loaded?"Loading models…":win.listening?(win.activity|| (win.speech?"Speech detected…":"Waiting for speech")):"Ready to translate";font.pixelSize:24;font.weight:Font.DemiBold;font.letterSpacing:-.45}
-                            Txt {anchors.horizontalCenter:parent.horizontalCenter;color:win.dim;text:!win.loaded?"Preparing speech recognition and translation.":win.listening?"Your translation will appear after a brief pause.":win.mic?"Click Start listening, then speak into your microphone.":"Click Start listening, then play a conversation on your computer.";font.pixelSize:15}
+                            width:parent.width;anchors.centerIn:parent;spacing:4
+                            Wave {width:Math.min(300,parent.width*.55);height:54;anchors.horizontalCenter:parent.horizontalCenter;running:win.listening||!win.loaded;level:win.loaded?win.volume:.3}
+                            Txt {anchors.horizontalCenter:parent.horizontalCenter;text:!win.loaded?"Loading models…":win.listening?(win.activity|| (win.speech?"Speech detected…":"Waiting for speech")):"Ready to translate";font.pixelSize:19;font.weight:Font.DemiBold;font.letterSpacing:-.3}
+                            Txt {anchors.horizontalCenter:parent.horizontalCenter;color:win.dim;text:!win.loaded?"Preparing speech recognition and translation.":win.listening?"Your translation will appear after a brief pause.":win.mic?"Click Start listening, then speak into your microphone.":"Click Start listening, then play a conversation on your computer.";font.pixelSize:13}
                         }
                     }
                     Flickable {
-                        id:latest;visible:!!win.current;anchors.fill:parent;anchors.margins:15;anchors.leftMargin:25
+                        id:latest;visible:!!win.current;anchors.fill:parent;anchors.margins:card.textInset;anchors.leftMargin:15
                         clip:true;contentWidth:width;contentHeight:pair.height;boundsBehavior:Flickable.StopAtBounds
-                        ScrollBar.vertical:ScrollBar{}
+                        function revealTranslation() {
+                            contentY = Math.max(0, Math.min(translationTitle.y, contentHeight - height))
+                        }
+                        ScrollBar.vertical:ScrollBar {policy: latest.contentHeight > latest.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff}
                         Column {
-                            id:pair;width:latest.width-14;spacing:7
+                            id:pair;width:latest.width-9;spacing:3
                             Row {
-                                spacing:12
-                                Txt {text:win.current?(win.current.code==="pl"?"POLISH":"ENGLISH"):"";font.weight:Font.Bold;color:win.dim;font.pixelSize:12;font.letterSpacing:1}
-                                Txt {text:win.current?win.current.clock:"";color:win.dim;font.pixelSize:12}
+                                spacing:9
+                                Txt {text:win.current?(win.current.code==="pl"?"POLISH":"ENGLISH"):"";font.weight:Font.Bold;color:win.dim;font.pixelSize:11;font.letterSpacing:.7}
+                                Txt {text:win.current?win.current.clock:"";color:win.dim;font.pixelSize:11}
                             }
-                            Txt {text:win.current?win.current.original:"";font.pixelSize:18+win.zoom/2;color:"#555c76";width:parent.width;wrapMode:Text.Wrap}
-                            Item{width:1;height:1}
+                            Txt {text:win.current?win.current.original:"";font.pixelSize:15+win.zoom/2;color:"#555c76";width:parent.width;wrapMode:Text.Wrap}
                             RowLayout {
+                                id:translationTitle
                                 width:parent.width
-                                Txt {text:win.current?(win.current.code==="en"?"POLISH":"ENGLISH"):"";font.weight:Font.Bold;color:win.violet;font.pixelSize:12;font.letterSpacing:1}
+                                Txt {text:win.current?(win.current.code==="en"?"POLISH":"ENGLISH"):"";font.weight:Font.Bold;color:win.violet;font.pixelSize:11;font.letterSpacing:.7}
                                 Item {Layout.fillWidth:true}
-                                Btn {symbol:"copy";text:"Copy";size:15;implicitHeight:29;onClicked:backend.copy(win.current.translated)}
+                                Btn {symbol:"copy";hint:"Copy translation";size:15;implicitHeight:24;onClicked:backend.copy(win.current.translated)}
                             }
-                            Txt {text:win.current?win.current.translated:"";width:parent.width;wrapMode:Text.Wrap;font.pixelSize:27+win.zoom;font.weight:Font.DemiBold;lineHeight:1.1}
+                            Txt {text:win.current?win.current.translated:"";width:parent.width;wrapMode:Text.Wrap;font.pixelSize:20+win.zoom;font.weight:Font.DemiBold}
                         }
                     }
                 }
                 Divider {}
                 RowLayout {
-                    Layout.fillWidth:true;Layout.preferredHeight:76;Layout.leftMargin:19;Layout.rightMargin:19;spacing:9
+                    Layout.fillWidth:true;Layout.preferredHeight:card.audioHeight;Layout.leftMargin:13;Layout.rightMargin:12;spacing:7
+                    Glyph {name:win.mic?"mic":"monitor";px:16;tint:win.dim}
+                    Txt {text:win.mic?"Microphone":"System audio";font.pixelSize:12;font.weight:Font.DemiBold;color:win.dim}
                     Choice {
                         id:device;objectName:"device"
                         enabled:!win.listening&&!win.changing
                         model:win.sources;textRole:"label";currentIndex:win.chosen
-                        Layout.fillWidth:true;Layout.maximumWidth:370;Layout.minimumWidth:130;Layout.preferredWidth:350;implicitHeight:44
-                        leftPadding:40
+                        Layout.fillWidth:true;Layout.maximumWidth:350;Layout.minimumWidth:135;Layout.preferredWidth:325;implicitHeight:34;font.pixelSize:13
+                        leftPadding:10
                         onActivated: {win.chosen=currentIndex;backend.device(win.sources[currentIndex].key)}
                         displayText:win.listening?win.actualDevice:currentText
-                        Glyph {name:win.mic?"mic":"monitor";x:13;anchors.verticalCenter:parent.verticalCenter}
                         ToolTip.visible:hovered;ToolTip.text:displayText
                         popup.width:Math.max(width,415)
                         delegate:ItemDelegate {
@@ -331,7 +342,7 @@ ApplicationWindow {
                         Txt {text:win.loaded?win.info:"Loading";color:win.dim;font.pixelSize:13}
                     }
                     Btn {
-                        objectName:"toggle";primary:true;danger:win.listening;symbol:win.listening?"stop":"play";Layout.leftMargin:6
+                        objectName:"toggle";primary:true;danger:win.listening;symbol:win.listening?"stop":"play";Layout.leftMargin:4;implicitHeight:36;size:16
                         text:win.listening?"Stop":"Start listening";hint:"Ctrl + Space"
                         enabled:win.loaded && !win.changing && win.sources.length>0
                         onClicked:win.toggle()
@@ -341,44 +352,47 @@ ApplicationWindow {
         }
 
         RowLayout {
-            Layout.fillWidth:true;spacing:6
-            Txt {text:"Conversation history";font.pixelSize:18;font.weight:Font.DemiBold}
-            Rectangle {visible:log.count>0;implicitWidth:Math.max(25,n.width+13);implicitHeight:24;radius:12;color:"#eae6ff"
-                Txt {id:n;anchors.centerIn:parent;text:log.count;color:win.violet;font.pixelSize:13;font.weight:Font.DemiBold}}
+            Layout.fillWidth:true;spacing:4
+            Txt {text:"Previous translations";font.pixelSize:15;font.weight:Font.DemiBold}
+            Rectangle {visible:log.count>1;implicitWidth:Math.max(21,n.width+10);implicitHeight:20;radius:10;color:"#eae6ff"
+                Txt {id:n;anchors.centerIn:parent;text:Math.max(0,log.count-1);color:win.violet;font.pixelSize:12;font.weight:Font.DemiBold}}
             Item {Layout.fillWidth:true}
-            Btn {symbol:"write";text:"Type text";hint:"Ctrl + T";enabled:win.loaded;onClicked:manual.open();fg:win.violet}
-            Btn {symbol:"save";hint:"Save conversation as a text file";enabled:log.count>0;onClicked:win.save()}
-            Btn {symbol:"trash";hint:"Clear conversation";enabled:log.count>0;onClicked:confirm.open()}
+            Btn {symbol:"write";text:"Type text";hint:"Ctrl + T";enabled:win.loaded;onClicked:manual.open();fg:win.violet;size:16;implicitHeight:30}
+            Btn {symbol:"save";hint:"Save entire conversation as a text file";enabled:log.count>0;onClicked:win.save();size:16;implicitHeight:30}
+            Btn {symbol:"trash";hint:"Clear conversation";enabled:log.count>0;onClicked:confirm.open();size:16;implicitHeight:30}
         }
         Rectangle {
-            Layout.fillWidth:true;Layout.fillHeight:true;radius:17;color:"white";border.color:win.edge;clip:true
+            Layout.fillWidth:true;Layout.fillHeight:true;radius:13;color:"white";border.color:win.edge;clip:true
             Row {
-                visible:log.count===0;anchors.centerIn:parent;spacing:10
-                Glyph {name:"history";tint:"#9196ad";px:21;anchors.verticalCenter:parent.verticalCenter}
-                Txt {text:"Your transcript and translations will appear here.";color:win.dim}
+                visible:log.count<2;anchors.centerIn:parent;spacing:7
+                Glyph {name:"history";tint:"#9196ad";px:18;anchors.verticalCenter:parent.verticalCenter}
+                Txt {text:"Earlier translations will appear here.";color:win.dim;font.pixelSize:13}
             }
             ListView {
-                id:history;anchors.fill:parent;anchors.margins:6;clip:true;model:log;boundsBehavior:Flickable.StopAtBounds
+                id:history;objectName:"history";anchors.fill:parent;anchors.margins:4;clip:true;model:log;boundsBehavior:Flickable.StopAtBounds
                 ScrollBar.vertical:ScrollBar{}
                 delegate:Item {
                     id:item
+                    required property int index
                     required property string clock
                     required property string code
                     required property string original
                     required property string translated
-                    width:history.width;height:Math.max(79,words.height+30)
+                    // The latest entry stays in the model for export and is shown above.
+                    visible:index>0
+                    width:history.width;height:index>0 ? Math.max(50,words.height+12) : 0
                     RowLayout {
-                        anchors.fill:parent;anchors.leftMargin:15;anchors.rightMargin:12;spacing:19
-                        Column {spacing:5
-                            Txt {text:item.code==="pl"?"PL → EN":"EN → PL";color:win.violet;font.pixelSize:13;font.weight:Font.DemiBold}
-                            Txt {text:item.clock;color:win.dim;font.pixelSize:12}
+                        anchors.fill:parent;anchors.leftMargin:11;anchors.rightMargin:9;spacing:13
+                        Column {spacing:2
+                            Txt {text:item.code==="pl"?"PL → EN":"EN → PL";color:win.violet;font.pixelSize:12;font.weight:Font.DemiBold}
+                            Txt {text:item.clock;color:win.dim;font.pixelSize:11}
                         }
                         Column {
-                            id:words;spacing:4;Layout.fillWidth:true
-                            Txt {text:item.original;wrapMode:Text.Wrap;width:parent.width;color:win.dim;font.pixelSize:14}
-                            Txt {text:item.translated;wrapMode:Text.Wrap;width:parent.width;font.weight:Font.DemiBold;font.pixelSize:16}
+                            id:words;spacing:1;Layout.fillWidth:true
+                            Txt {text:item.original;wrapMode:Text.Wrap;width:parent.width;color:win.dim;font.pixelSize:13}
+                            Txt {text:item.translated;wrapMode:Text.Wrap;width:parent.width;font.weight:Font.DemiBold;font.pixelSize:14}
                         }
-                        Btn {symbol:"copy";hint:"Copy translation";onClicked:backend.copy(item.translated)}
+                        Btn {symbol:"copy";hint:"Copy translation";size:15;implicitHeight:28;onClicked:backend.copy(item.translated)}
                     }
                     Divider {width:parent.width-28;x:14;anchors.bottom:parent.bottom}
                 }
