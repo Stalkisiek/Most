@@ -62,14 +62,14 @@ class Engine:
                                 compute_type="float16", local_files_only=True)
         for _ in range(300):
             if self.proc.poll() is not None:
-                raise RuntimeError(f"Nie udało się uruchomić TranslateGemma (kod {self.proc.returncode}).")
+                raise RuntimeError(f"Could not start TranslateGemma (exit code {self.proc.returncode}).")
             try:
                 if self.request("GET", "/health")["status"] == "ok":
                     return
             except (OSError, http.client.HTTPException, KeyError):
                 pass
             time.sleep(.15)
-        raise TimeoutError("Model tłumaczenia nie uruchomił się w wyznaczonym czasie.")
+        raise TimeoutError("The translation model took too long to start.")
 
     def request(self, method, route, payload=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=25)
@@ -79,7 +79,7 @@ class Engine:
             resp = conn.getresponse()
             result = json.loads(resp.read())
             if resp.status >= 400 and route != "/health":
-                raise RuntimeError("Błąd lokalnego modelu tłumaczenia (HTTP %d)." % resp.status)
+                raise RuntimeError("Local translation error (HTTP %d)." % resp.status)
             return result
         finally:
             conn.close()
@@ -116,7 +116,7 @@ class Engine:
         })
         translation = result["content"].strip()
         if not translation or result.get("stopped_limit") or result.get("stop_type") == "limit":
-            raise RuntimeError("Brak pełnego tłumaczenia. Spróbuj podzielić tekst na krótsze zdania.")
+            raise RuntimeError("Translation incomplete. Try splitting the text into shorter sentences.")
         return translation
 
     def close(self):

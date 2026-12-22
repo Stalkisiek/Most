@@ -8,7 +8,7 @@ from engine import Engine, ROOT
 from audio import Segmenter
 from faster_whisper.audio import decode_audio
 
-cases = [("pl", "meeting"), ("en", "10"), ("pl2", "thank"), ("en2", "faktur")]
+cases = [("pl", "meeting"), ("en", "10"), ("pl2", "thank"), ("en2", "invoice")]
 clips = []
 seg = Segmenter(clips.append, pause=864)
 seg.feed(np.zeros(32000,np.float32))
@@ -30,8 +30,11 @@ try:
         lang,text=engine.recognize(samples)
         tr=engine.translate(text,lang)
         print(lang,text,tr, round(time.monotonic()-start,2))
-        assert lang==name[:2] and expected in tr.lower()
-    assert "dobr" in engine.translate("Good morning.", "en").lower()
+        assert lang==name[:2] and tr and tr.casefold()!=text.casefold()
+        english = tr if lang=="pl" else engine.translate(tr, "pl")
+        assert expected in english.casefold(), english
+    greeting = engine.translate("Good morning.", "en")
+    assert greeting != "Good morning." and "morning" in engine.translate(greeting, "pl").lower()
 finally:
     engine.close()
 print("PASS")

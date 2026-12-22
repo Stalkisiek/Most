@@ -1,6 +1,6 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist ".venv\Scripts\pythonw.exe" call Napraw.cmd
+if not exist ".venv\Scripts\pythonw.exe" call Repair.cmd
 if errorlevel 1 exit /b 1
 start "" "%~dp0.venv\Scripts\pythonw.exe" "%~dp0app.py"

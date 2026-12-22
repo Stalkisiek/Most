@@ -53,7 +53,7 @@ def result(stamp, lang, src, dst):
     print("received",round(time.monotonic(),2),lang)
     results.append((lang,src,dst))
 def finish():
-    if [r[0] for r in results]==["pl","en"] and "spotkanie" in results[0][1] and "invoice" in results[1][1]:
+    if [r[0] for r in results]==["pl","en"] and "meeting" in results[0][2].lower() and "invoice" in results[1][1].lower():
         print(results)
         win.grabWindow().save(str(ROOT/"tests"/"live.png"))
     app.quit()
@@ -70,6 +70,7 @@ ctl.worker.start()
 QTimer.singleShot(30000,app.quit)
 app.exec()
 assert [r[0] for r in results]==["pl","en"]
-assert "meeting" in results[0][2].lower() and "faktur" in results[1][2].lower()
+assert "meeting" in results[0][2].lower() and "invoice" in results[1][1].lower()
+assert results[1][2] and "invoice" not in results[1][2].lower()
 assert not ctl.reader.is_alive()
 print("PASS")

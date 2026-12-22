@@ -2,21 +2,54 @@
 from collections import deque
 import queue
 import time
+import winreg
 
 import numpy as np
 import pyaudiowpatch as pa
 import soxr
 
-DEFAULT = "Domyślne wyjście Windows"
+DEFAULT = "Default Windows output"
+
+
+def endpoint_labels():
+    """Use English endpoint types for Windows labels, keeping hardware names intact."""
+    root = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio"
+    types = {1: "Speakers", 3: "Headphones", 4: "Microphone", 5: "Headset",
+             6: "Handset", 7: "Digital interface", 8: "Digital output"}
+    labels = {}
+    for direction in ("Render", "Capture"):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, root + "\\" + direction) as devices:
+                for i in range(winreg.QueryInfoKey(devices)[0]):
+                    try:
+                        key = winreg.EnumKey(devices, i) + r"\Properties"
+                        with winreg.OpenKey(devices, key) as props:
+                            kind = winreg.QueryValueEx(props, "{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},0")[0]
+                            if kind not in types:
+                                continue
+                            name = winreg.QueryValueEx(props, "{a45c254e-df1c-4efd-8020-67d146a850e0},2")[0]
+                            labels[name] = types[kind]
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return labels
+
+
+def display_name(device, labels):
+    name = device["name"].removesuffix(" [Loopback]")
+    endpoint, separator, hardware = name.partition(" (")
+    return labels.get(endpoint, endpoint) + separator + hardware
 
 
 def devices():
+    labels = endpoint_labels()
     with pa.PyAudio() as api:
         rows = [dict(key="", label=DEFAULT, mic=False)]
         for d in api.get_device_info_generator_by_host_api(host_api_type=pa.paWASAPI):
             if d["maxInputChannels"]:
                 mic = not d["isLoopbackDevice"]
-                rows.append(dict(key=d["name"], label=d["name"].removesuffix(" [Loopback]"),
+                rows.append(dict(key=d["name"], label=display_name(d, labels),
                                  mic=mic))
         return sorted(rows, key=lambda x: x["mic"])
 
@@ -100,7 +133,7 @@ def capture(key, pause, limit, stop, emit, meter, started):
             device = next((d for d in api.get_device_info_generator_by_host_api(host_api_type=pa.paWASAPI)
                            if d["name"] == key and d["maxInputChannels"]), None)
             if device is None:
-                raise RuntimeError("Urządzenie odłączone. Wybierz inne źródło dźwięku.")
+                raise RuntimeError("Device disconnected. Select another audio source.")
         channels = device["maxInputChannels"]
         rate = int(device["defaultSampleRate"])
         resampler = soxr.ResampleStream(rate, 16000, 1, quality="LQ")
@@ -108,7 +141,7 @@ def capture(key, pause, limit, stop, emit, meter, started):
                           frames_per_buffer=round(rate*.032), input=True,
                           input_device_index=device["index"], stream_callback=callback)
         try:
-            started(device["name"].removesuffix(" [Loopback]"))
+            started(display_name(device, endpoint_labels()))
             last = 0
             while not stop.is_set():
                 try:
@@ -118,10 +151,10 @@ def capture(key, pause, limit, stop, emit, meter, started):
                 except queue.Empty:
                     # WASAPI loopback may stop delivering samples when playback ends.
                     if not stream.is_active():
-                        raise RuntimeError("Utracono sygnał urządzenia. Uruchom nasłuch ponownie.")
+                        raise RuntimeError("Audio signal lost. Restart listening.")
                     data = np.zeros(1024, dtype=np.float32)
                 if overflow:
-                    raise RuntimeError("Przeciążenie wejścia dźwięku. Uruchom nasłuch ponownie.")
+                    raise RuntimeError("Audio input overloaded. Restart listening.")
                 if len(data):
                     seg.feed(data)
                     now = time.monotonic()

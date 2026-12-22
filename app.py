@@ -9,7 +9,7 @@ import traceback
 from pathlib import Path
 
 os.environ["QT_QUICK_CONTROLS_STYLE"] = "Basic"
-from PySide6.QtCore import QObject, QSettings, QTimer, QUrl, Signal, Slot, Qt, QLockFile
+from PySide6.QtCore import QObject, QSettings, QTimer, QUrl, Signal, Slot, Qt, QLockFile, QLocale
 from PySide6.QtGui import QIcon, QImage, QPainter, QColor, QPen
 from PySide6.QtWidgets import QApplication, QFileDialog
 from PySide6.QtQml import QQmlApplicationEngine
@@ -31,7 +31,7 @@ class Controller(QObject):
 
     def __init__(self):
         super().__init__()
-        self.settings = QSettings("MostPL", "Tlumacz")
+        self.settings = QSettings("MostPL", "Interpreter")
         self.jobs = queue.Queue(maxsize=32)
         self.stop_event = threading.Event()
         self.closing = threading.Event()
@@ -60,7 +60,7 @@ class Controller(QObject):
             entries = devices()
             idx = next((i for i, d in enumerate(entries) if d["key"] == self.source), 0)
             if self.source and not idx:
-                self.toast.emit("Brak wybranego urządzenia. Użyję wyjścia Windows.")
+                self.toast.emit("Device unavailable. Using the default Windows output.")
             self.source = entries[idx]["key"]
             self.devicesChanged.emit(entries, idx)
         except Exception as e:
@@ -94,7 +94,7 @@ class Controller(QObject):
                     lambda audio: self.enqueue(audio, self.lang),
                     self.level.emit, self.listening.emit)
         except Exception as e:
-            self.failure.emit(f"Nie udało się przechwycić dźwięku. Wybierz inne urządzenie.\n{e}")
+            self.failure.emit(f"Audio capture failed. Select another device.\n{e}")
         finally:
             self.stopped.emit()
 
@@ -104,7 +104,7 @@ class Controller(QObject):
             self.jobs.put_nowait((self.generation, payload, language, time.strftime("%H:%M:%S")))
         except queue.Full:
             self.stop()
-            self.failure.emit("Kolejka tłumaczeń jest pełna. Zatrzymano nasłuch i pominięto fragment.")
+            self.failure.emit("The translation queue is full. Listening stopped and one segment was skipped.")
 
     def process(self):
         engine = None
@@ -126,21 +126,21 @@ class Controller(QObject):
                     if isinstance(payload, str):
                         text = payload.strip()
                     else:
-                        self.busy.emit("Rozpoznawanie mowy…")
+                        self.busy.emit("Transcribing…")
                         lang, text = engine.recognize(payload, lang or None)
                     if text and gen == self.generation:
-                        self.busy.emit("Tłumaczenie…")
+                        self.busy.emit("Translating…")
                         translated = engine.translate(text, lang)
                         if gen == self.generation:
                             self.result.emit(stamp, lang, text, translated)
                 except Exception as e:
                     self.stop()
-                    self.failure.emit("Błąd tłumaczenia. " + str(e))
+                    self.failure.emit("Translation failed. " + str(e))
                 finally:
                     self.busy.emit("")
                     payload = request = None
         except Exception as e:
-            self.fatal.emit(f"Nie udało się załadować modeli. Zamknij aplikację i uruchom Napraw.cmd.\n{e}")
+            self.fatal.emit(f"Could not load the models. Close Most and run Repair.cmd.\n{e}")
             traceback.print_exc()
         finally:
             if engine:
@@ -153,19 +153,19 @@ class Controller(QObject):
     @Slot(str)
     def copy(self, text):
         QApplication.clipboard().setText(text)
-        self.toast.emit("Skopiowano do schowka")
+        self.toast.emit("Copied to clipboard")
 
     @Slot(str)
     def export(self, text):
         name = time.strftime("Most %Y-%m-%d %H-%M.txt")
-        path, _ = QFileDialog.getSaveFileName(None, "Zapisz rozmowę", str(Path.home()/name),
-                                              "Plik tekstowy (*.txt)")
+        path, _ = QFileDialog.getSaveFileName(None, "Save conversation", str(Path.home()/name),
+                                              "Text files (*.txt)", options=QFileDialog.DontUseNativeDialog)
         if path:
             try:
                 Path(path).write_text(text, encoding="utf-8-sig")
-                self.toast.emit("Zapisano rozmowę")
+                self.toast.emit("Conversation saved")
             except OSError as e:
-                self.failure.emit("Nie można zapisać rozmowy.\n" + str(e))
+                self.failure.emit("Could not save the conversation.\n" + str(e))
 
     def close(self):
         self.closing.set()
@@ -196,13 +196,14 @@ def logo():
 
 
 def main():
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("MostPL.Tlumacz")
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("MostPL.Interpreter")
+    QLocale.setDefault(QLocale(QLocale.English, QLocale.UnitedStates))
     app = QApplication(sys.argv)
     app.setApplicationName("Most")
     app.setOrganizationName("MostPL")
     lock = QLockFile(str(ROOT/"most.lock"))
     if not lock.tryLock(100):
-        hwnd = ctypes.windll.user32.FindWindowW(None, "Most — tłumacz rozmów")
+        hwnd = ctypes.windll.user32.FindWindowW(None, "Most — Live Translator")
         if hwnd:
             ctypes.windll.user32.ShowWindow(hwnd, 9)
             ctypes.windll.user32.SetForegroundWindow(hwnd)

@@ -6,7 +6,7 @@ import QtQuick.Window
 
 ApplicationWindow {
     id: win
-    title: "Most — tłumacz rozmów"
+    title: "Most — Live Translator"
     width: 900; height: Math.min(780, Screen.desktopAvailableHeight-64)
     minimumWidth: compact ? 420 : 650; minimumHeight: compact ? 160 : 540
     visible: true
@@ -54,7 +54,7 @@ ApplicationWindow {
     property int gap: backend.preference("pause",544)
     property int limit: backend.preference("limit",12)
     readonly property bool mic: sources.length>0 && sources[chosen] && sources[chosen].mic
-    readonly property string info: activity || (!loaded ? "Wczytywanie modeli…" : changing ? "Zmiana źródła…" : speech && listening ? "Wykryto mowę" : listening ? "Nasłuchuję" : "Gotowy")
+    readonly property string info: activity || (!loaded ? "Loading models…" : changing ? "Switching audio…" : speech && listening ? "Speech detected" : listening ? "Listening" : "Ready")
     readonly property var current: log.count > 0 ? log.get(0) : null
     ListModel { id: log }
     function toggle() {
@@ -182,7 +182,7 @@ ApplicationWindow {
             }
             Rectangle {anchors.fill:parent;radius:3;color:"transparent";border.color:"#18000030"}
         }
-        Txt {text:lang.polish?"Polski":"Angielski";font.pixelSize:16;font.weight:Font.DemiBold}
+        Txt {text:lang.polish?"Polish":"English";font.pixelSize:16;font.weight:Font.DemiBold}
     }
 
     Rectangle {
@@ -194,8 +194,8 @@ ApplicationWindow {
             Txt {text:win.current?(win.current.code==="pl"?"PL → EN":"EN → PL"):"PL ⇄ EN";font.weight:Font.Bold;color:win.violet}
             Txt {text:win.info;Layout.fillWidth:true;elide:Text.ElideRight;color:win.dim;font.pixelSize:13}
             Btn {symbol:win.listening?"stop":"play";danger:win.listening;primary:true;implicitHeight:35;size:15
-                text:win.listening?"Zatrzymaj":"Nasłuch";enabled:win.loaded && !win.changing && win.sources.length>0;onClicked:win.toggle()}
-            Btn {symbol:"expand";hint:"Pełne okno  (F8)";onClicked:win.toggleCompact()}
+                text:win.listening?"Stop":"Listen";enabled:win.loaded && !win.changing && win.sources.length>0;onClicked:win.toggle()}
+            Btn {symbol:"expand";hint:"Full window  (F8)";onClicked:win.toggleCompact()}
         }
         Divider {y:52;width:parent.width}
         Flickable {
@@ -205,7 +205,7 @@ ApplicationWindow {
             Column {
                 id:captionPair;width:parent.width-13;spacing:6
                 Txt {text:win.current?win.current.original:"";visible:!!win.current;color:win.dim;wrapMode:Text.Wrap;width:parent.width;font.pixelSize:16}
-                Txt {text:win.current?win.current.translated:win.listening?"Czekam na wypowiedź…":"Włącz nasłuch, aby wyświetlić napisy.";font.pixelSize:24+win.zoom;wrapMode:Text.Wrap;width:parent.width;font.weight:Font.DemiBold}
+                Txt {text:win.current?win.current.translated:win.listening?"Waiting for speech…":"Start listening to see live captions.";font.pixelSize:24+win.zoom;wrapMode:Text.Wrap;width:parent.width;font.weight:Font.DemiBold}
             }
         }
     }
@@ -217,20 +217,20 @@ ApplicationWindow {
             Image {source:"most.png";sourceSize:Qt.size(80,80);Layout.preferredWidth:36;Layout.preferredHeight:36}
             Txt {text:"Most";font.pixelSize:24;font.weight:Font.Bold;font.letterSpacing:-.8}
             Rectangle {Layout.leftMargin:7;Layout.rightMargin:7;implicitWidth:1;implicitHeight:21;color:win.edge}
-            Txt {text:"Tłumacz rozmów";color:win.dim;font.pixelSize:15}
+            Txt {text:"Live Translator";color:win.dim;font.pixelSize:15}
             Item {Layout.fillWidth:true}
             Rectangle {
                 implicitWidth: secure.width+23;implicitHeight:30;radius:15;color:"#e9f8f2"
                 Row {id:secure;anchors.centerIn:parent;spacing:6
                     Glyph {name:"lock";px:14;tint:"#14745b";anchors.verticalCenter:parent.verticalCenter}
-                    Txt {text:"Lokalnie";color:"#14745b";font.pixelSize:13;font.weight:Font.DemiBold}
+                    Txt {text:"On device";color:"#14745b";font.pixelSize:13;font.weight:Font.DemiBold}
                 }
-                ToolTip.visible:securityHover.hovered;ToolTip.text:"Dźwięk i tekst pozostają na komputerze."
+                ToolTip.visible:securityHover.hovered;ToolTip.text:"Audio and text stay on this computer."
                 HoverHandler{id:securityHover}
             }
-            Btn {symbol:"compact";hint:"Tryb napisów nad innymi oknami  (F8)";onClicked:win.toggleCompact()}
-            Btn {symbol:"pin";active:win.pinned;hint:active?"Odepnij okno":"Zawsze na wierzchu";onClicked:{win.pinned=!win.pinned;win.adjustPin()}}
-            Btn {symbol:"sliders";hint:"Ustawienia";onClicked:options.open()}
+            Btn {symbol:"compact";hint:"Floating captions  (F8)";onClicked:win.toggleCompact()}
+            Btn {symbol:"pin";active:win.pinned;hint:active?"Unpin window":"Always on top";onClicked:{win.pinned=!win.pinned;win.adjustPin()}}
+            Btn {symbol:"sliders";hint:"Settings";onClicked:options.open()}
         }
         Divider {width:parent.width;anchors.bottom:parent.bottom}
     }
@@ -254,7 +254,7 @@ ApplicationWindow {
                     Item {Layout.fillWidth:true}
                     Choice {
                         id:mode;objectName:"mode"
-                        model:["Wykryj język","Polski → angielski","Angielski → polski"]
+                        model:["Auto-detect","Polish → English","English → Polish"]
                         Layout.preferredWidth:175
                         onActivated: backend.mode(["","pl","en"][currentIndex])
                     }
@@ -269,8 +269,8 @@ ApplicationWindow {
                         Column {
                             width:parent.width;anchors.centerIn:parent;spacing:8
                             Wave {width:Math.min(365,parent.width*.6);height:Math.min(89,card.height*.19);anchors.horizontalCenter:parent.horizontalCenter;running:win.listening||!win.loaded;level:win.loaded?win.volume:.3}
-                            Txt {anchors.horizontalCenter:parent.horizontalCenter;text:!win.loaded?"Wczytuję modele…":win.listening?(win.activity|| (win.speech?"Słyszę mowę…":"Czekam na wypowiedź")):"Gotowy do tłumaczenia";font.pixelSize:24;font.weight:Font.DemiBold;font.letterSpacing:-.45}
-                            Txt {anchors.horizontalCenter:parent.horizontalCenter;color:win.dim;text:!win.loaded?"Przygotowuję rozpoznawanie mowy i tłumaczenie.":win.listening?"Tłumaczenie pojawi się po krótkiej pauzie.":win.mic?"Włącz nasłuch i powiedz zdanie do mikrofonu.":"Włącz nasłuch i odtwórz rozmowę na komputerze.";font.pixelSize:15}
+                            Txt {anchors.horizontalCenter:parent.horizontalCenter;text:!win.loaded?"Loading models…":win.listening?(win.activity|| (win.speech?"Speech detected…":"Waiting for speech")):"Ready to translate";font.pixelSize:24;font.weight:Font.DemiBold;font.letterSpacing:-.45}
+                            Txt {anchors.horizontalCenter:parent.horizontalCenter;color:win.dim;text:!win.loaded?"Preparing speech recognition and translation.":win.listening?"Your translation will appear after a brief pause.":win.mic?"Click Start listening, then speak into your microphone.":"Click Start listening, then play a conversation on your computer.";font.pixelSize:15}
                         }
                     }
                     Flickable {
@@ -281,16 +281,16 @@ ApplicationWindow {
                             id:pair;width:latest.width-14;spacing:7
                             Row {
                                 spacing:12
-                                Txt {text:win.current?(win.current.code==="pl"?"POLSKI":"ANGIELSKI"):"";font.weight:Font.Bold;color:win.dim;font.pixelSize:12;font.letterSpacing:1}
+                                Txt {text:win.current?(win.current.code==="pl"?"POLISH":"ENGLISH"):"";font.weight:Font.Bold;color:win.dim;font.pixelSize:12;font.letterSpacing:1}
                                 Txt {text:win.current?win.current.clock:"";color:win.dim;font.pixelSize:12}
                             }
                             Txt {text:win.current?win.current.original:"";font.pixelSize:18+win.zoom/2;color:"#555c76";width:parent.width;wrapMode:Text.Wrap}
                             Item{width:1;height:1}
                             RowLayout {
                                 width:parent.width
-                                Txt {text:win.current?(win.current.code==="en"?"POLSKI":"ANGIELSKI"):"";font.weight:Font.Bold;color:win.violet;font.pixelSize:12;font.letterSpacing:1}
+                                Txt {text:win.current?(win.current.code==="en"?"POLISH":"ENGLISH"):"";font.weight:Font.Bold;color:win.violet;font.pixelSize:12;font.letterSpacing:1}
                                 Item {Layout.fillWidth:true}
-                                Btn {symbol:"copy";text:"Kopiuj";size:15;implicitHeight:29;onClicked:backend.copy(win.current.translated)}
+                                Btn {symbol:"copy";text:"Copy";size:15;implicitHeight:29;onClicked:backend.copy(win.current.translated)}
                             }
                             Txt {text:win.current?win.current.translated:"";width:parent.width;wrapMode:Text.Wrap;font.pixelSize:27+win.zoom;font.weight:Font.DemiBold;lineHeight:1.1}
                         }
@@ -328,11 +328,11 @@ ApplicationWindow {
                     Row {
                         spacing:7;visible:win.width>735 || !!win.activity
                         Rectangle {width:8;height:8;radius:4;anchors.verticalCenter:parent.verticalCenter;color:win.activity||!win.loaded?"#9473ff":win.listening?"#11a37b":"#a4a9bc"}
-                        Txt {text:win.loaded?win.info:"Ładowanie";color:win.dim;font.pixelSize:13}
+                        Txt {text:win.loaded?win.info:"Loading";color:win.dim;font.pixelSize:13}
                     }
                     Btn {
                         objectName:"toggle";primary:true;danger:win.listening;symbol:win.listening?"stop":"play";Layout.leftMargin:6
-                        text:win.listening?"Zatrzymaj":"Włącz nasłuch";hint:"Ctrl + Spacja"
+                        text:win.listening?"Stop":"Start listening";hint:"Ctrl + Space"
                         enabled:win.loaded && !win.changing && win.sources.length>0
                         onClicked:win.toggle()
                     }
@@ -342,20 +342,20 @@ ApplicationWindow {
 
         RowLayout {
             Layout.fillWidth:true;spacing:6
-            Txt {text:"Historia rozmowy";font.pixelSize:18;font.weight:Font.DemiBold}
+            Txt {text:"Conversation history";font.pixelSize:18;font.weight:Font.DemiBold}
             Rectangle {visible:log.count>0;implicitWidth:Math.max(25,n.width+13);implicitHeight:24;radius:12;color:"#eae6ff"
                 Txt {id:n;anchors.centerIn:parent;text:log.count;color:win.violet;font.pixelSize:13;font.weight:Font.DemiBold}}
             Item {Layout.fillWidth:true}
-            Btn {symbol:"write";text:"Wpisz tekst";hint:"Ctrl + T";enabled:win.loaded;onClicked:manual.open();fg:win.violet}
-            Btn {symbol:"save";hint:"Zapisz rozmowę do pliku TXT";enabled:log.count>0;onClicked:win.save()}
-            Btn {symbol:"trash";hint:"Wyczyść rozmowę";enabled:log.count>0;onClicked:confirm.open()}
+            Btn {symbol:"write";text:"Type text";hint:"Ctrl + T";enabled:win.loaded;onClicked:manual.open();fg:win.violet}
+            Btn {symbol:"save";hint:"Save conversation as a text file";enabled:log.count>0;onClicked:win.save()}
+            Btn {symbol:"trash";hint:"Clear conversation";enabled:log.count>0;onClicked:confirm.open()}
         }
         Rectangle {
             Layout.fillWidth:true;Layout.fillHeight:true;radius:17;color:"white";border.color:win.edge;clip:true
             Row {
                 visible:log.count===0;anchors.centerIn:parent;spacing:10
                 Glyph {name:"history";tint:"#9196ad";px:21;anchors.verticalCenter:parent.verticalCenter}
-                Txt {text:"Tutaj pojawią się kolejne wypowiedzi i tłumaczenia.";color:win.dim}
+                Txt {text:"Your transcript and translations will appear here.";color:win.dim}
             }
             ListView {
                 id:history;anchors.fill:parent;anchors.margins:6;clip:true;model:log;boundsBehavior:Flickable.StopAtBounds
@@ -378,7 +378,7 @@ ApplicationWindow {
                             Txt {text:item.original;wrapMode:Text.Wrap;width:parent.width;color:win.dim;font.pixelSize:14}
                             Txt {text:item.translated;wrapMode:Text.Wrap;width:parent.width;font.weight:Font.DemiBold;font.pixelSize:16}
                         }
-                        Btn {symbol:"copy";hint:"Kopiuj tłumaczenie";onClicked:backend.copy(item.translated)}
+                        Btn {symbol:"copy";hint:"Copy translation";onClicked:backend.copy(item.translated)}
                     }
                     Divider {width:parent.width-28;x:14;anchors.bottom:parent.bottom}
                 }
@@ -397,33 +397,33 @@ ApplicationWindow {
         contentItem:ColumnLayout {
             spacing:15
             RowLayout {
-                Txt {text:"Ustawienia";font.pixelSize:21;font.weight:Font.DemiBold;Layout.fillWidth:true}
-                Btn {symbol:"close";hint:"Zamknij";onClicked:options.close()}
+                Txt {text:"Settings";font.pixelSize:21;font.weight:Font.DemiBold;Layout.fillWidth:true}
+                Btn {symbol:"close";hint:"Close";onClicked:options.close()}
             }
             Divider {}
             RowLayout {
-                Txt {text:"Rozmiar tłumaczenia";Layout.fillWidth:true}
-                Choice {model:["Mały","Standardowy","Duży","Bardzo duży"];currentIndex:[-4,0,5,10].indexOf(win.zoom);Layout.preferredWidth:164
+                Txt {text:"Translation text size";Layout.fillWidth:true}
+                Choice {model:["Small","Medium","Large","Extra large"];currentIndex:[-4,0,5,10].indexOf(win.zoom);Layout.preferredWidth:164
                     onActivated:{win.zoom=[-4,0,5,10][currentIndex];backend.savePreference("zoom",win.zoom)}}
             }
             RowLayout {
-                Txt {text:"Pauza między wypowiedziami";Layout.fillWidth:true}
-                Choice {model:["Krótka · 0,35 s","Zwykła · 0,54 s","Długa · 0,86 s"];currentIndex:[352,544,864].indexOf(win.gap);Layout.preferredWidth:164
+                Txt {text:"Pause between phrases";Layout.fillWidth:true}
+                Choice {model:["Short · 0.35 s","Normal · 0.54 s","Long · 0.86 s"];currentIndex:[352,544,864].indexOf(win.gap);Layout.preferredWidth:164
                     enabled:!win.listening;onActivated:{win.gap=[352,544,864][currentIndex];backend.savePreference("pause",win.gap)}}
             }
             RowLayout {
-                Txt {text:"Maks. długość fragmentu";Layout.fillWidth:true}
-                Choice {model:["6 sekund","12 sekund","20 sekund"];currentIndex:[6,12,20].indexOf(win.limit);Layout.preferredWidth:164
+                Txt {text:"Maximum segment length";Layout.fillWidth:true}
+                Choice {model:["6 seconds","12 seconds","20 seconds"];currentIndex:[6,12,20].indexOf(win.limit);Layout.preferredWidth:164
                     enabled:!win.listening;onActivated:{win.limit=[6,12,20][currentIndex];backend.savePreference("limit",win.limit)}}
             }
-            Txt {visible:win.listening;text:"Zatrzymaj nasłuch, aby zmienić podział wypowiedzi.";color:win.dim}
+            Txt {visible:win.listening;text:"Stop listening to change how speech is split.";color:win.dim}
             Divider {}
             Txt {text:"Whisper large-v3-turbo   ·   TranslateGemma 4B";font.weight:Font.DemiBold}
-            Txt {text:"Historia znika po zamknięciu okna. Możesz ją wcześniej zapisać jako plik tekstowy.";color:win.dim;wrapMode:Text.Wrap;Layout.fillWidth:true}
+            Txt {text:"Closing the window clears your history. Save it as a text file before you close Most.";color:win.dim;wrapMode:Text.Wrap;Layout.fillWidth:true}
             RowLayout {
-                Btn {symbol:"refresh";text:"Odśwież urządzenia";enabled:!win.listening;framed:true;onClicked:{backend.refresh();win.notify("Odświeżono urządzenia")}}
+                Btn {symbol:"refresh";text:"Refresh devices";enabled:!win.listening;framed:true;onClicked:{backend.refresh();win.notify("Device list refreshed")}}
                 Item {Layout.fillWidth:true}
-                Btn {text:"Gotowe";primary:true;onClicked:options.close()}
+                Btn {text:"Done";primary:true;onClicked:options.close()}
             }
         }
     }
@@ -432,20 +432,20 @@ ApplicationWindow {
         onOpened:input.forceActiveFocus()
         contentItem:ColumnLayout {
             spacing:16
-            Txt {text:"Tłumaczenie tekstu";font.pixelSize:21;font.weight:Font.DemiBold}
-            Choice {id:manualMode;model:["Polski → angielski","Angielski → polski"];Layout.fillWidth:true}
+            Txt {text:"Translate text";font.pixelSize:21;font.weight:Font.DemiBold}
+            Choice {id:manualMode;model:["Polish → English","English → Polish"];Layout.fillWidth:true}
             ScrollView {
                 Layout.fillWidth:true;Layout.preferredHeight:136;clip:true
                 TextArea {
-                    id:input;objectName:"manualInput";wrapMode:TextArea.Wrap;placeholderText:"Wpisz lub wklej zdanie…"
+                    id:input;objectName:"manualInput";wrapMode:TextArea.Wrap;placeholderText:"Type or paste text…"
                     color:win.ink;placeholderTextColor:win.dim;selectByMouse:true;font.pixelSize:16;padding:13
                     background:Rectangle {radius:10;color:"#fafaff";border.color:input.activeFocus?win.violet:win.edge}
                 }
             }
             RowLayout {
                 Txt {text:input.length+" / 700";color:input.length>700?"#bc314c":win.dim;Layout.fillWidth:true}
-                Btn {text:"Anuluj";onClicked:manual.close()}
-                Btn {text:"Przetłumacz";objectName:"translate";primary:true;enabled:input.text.trim().length>0 && input.length<=700
+                Btn {text:"Cancel";onClicked:manual.close()}
+                Btn {text:"Translate";objectName:"translate";primary:true;enabled:input.text.trim().length>0 && input.length<=700
                     onClicked:{backend.enqueue(input.text,manualMode.currentIndex===0?"pl":"en");input.clear();manual.close()}}
             }
         }
@@ -454,12 +454,12 @@ ApplicationWindow {
         id:confirm
         contentItem:ColumnLayout {
             spacing:16
-            Txt {text:"Wyczyścić rozmowę?";font.pixelSize:21;font.weight:Font.DemiBold}
-            Txt {text:"Usuniesz wszystkie wypowiedzi i tłumaczenia z okna.";color:win.dim}
+            Txt {text:"Clear conversation?";font.pixelSize:21;font.weight:Font.DemiBold}
+            Txt {text:"This will remove the transcript and all translations.";color:win.dim}
             RowLayout {
                 Item {Layout.fillWidth:true}
-                Btn {text:"Anuluj";onClicked:confirm.close()}
-                Btn {text:"Wyczyść";primary:true;danger:true;onClicked:{backend.clear();log.clear();confirm.close()}}
+                Btn {text:"Cancel";onClicked:confirm.close()}
+                Btn {text:"Clear";primary:true;danger:true;onClicked:{backend.clear();log.clear();confirm.close()}}
             }
         }
     }
@@ -467,9 +467,9 @@ ApplicationWindow {
         id:problemBox
         contentItem:ColumnLayout {
             spacing:15
-            Txt {text:"Wystąpił problem";font.pixelSize:20;font.weight:Font.DemiBold}
+            Txt {text:"Something went wrong";font.pixelSize:20;font.weight:Font.DemiBold}
             Txt {text:win.problem;Layout.fillWidth:true;wrapMode:Text.Wrap}
-            Btn {text:"Zamknij";primary:true;Layout.alignment:Qt.AlignRight;onClicked:problemBox.close()}
+            Btn {text:"Close";primary:true;Layout.alignment:Qt.AlignRight;onClicked:problemBox.close()}
         }
     }
     Popup {

@@ -1,4 +1,4 @@
-﻿"""Prepare the local runtime and verify downloaded weights."""
+"""Prepare the local runtime and verify downloaded weights."""
 import hashlib
 from pathlib import Path
 import subprocess
@@ -30,11 +30,11 @@ def fetch(item):
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".part")
     if not target.exists() or not valid(target, expected):
-        print("Pobieranie", path, flush=True)
+        print("Downloading", path, flush=True)
         subprocess.run(["curl.exe","--retry","4","--connect-timeout","20","-fsSL","-C","-","-o",str(tmp),url], check=True)
         if not valid(tmp, expected):
             tmp.unlink()
-            raise ValueError(f"{path}: niepoprawna suma SHA256")
+            raise ValueError(f"{path}: SHA-256 checksum mismatch")
         tmp.replace(target)
     print("OK", path, flush=True)
     if path.endswith(".zip"):

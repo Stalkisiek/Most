@@ -1,4 +1,4 @@
-﻿from PySide6.QtQuick import QQuickWindow,QQuickItem
+from PySide6.QtQuick import QQuickWindow,QQuickItem
 from PySide6.QtTest import QTest
 from PySide6.QtCore import QPointF
 from app import *
@@ -18,6 +18,9 @@ def click(name):
     pt=obj.mapToScene(QPointF(obj.width()/2,obj.height()/2)).toPoint()
     QTest.mouseClick(win,Qt.LeftButton,Qt.NoModifier,pt)
 QTest.qWait(400)
+assert win.title() == "Most — Live Translator"
+assert win.findChild(QQuickItem, "toggle").property("text") == "Start listening"
+dump("idle")
 click("device")
 dump("devices")
 QTest.keyClick(win,Qt.Key_Escape)
@@ -25,8 +28,9 @@ QTest.qWait(150)
 QTest.keyClick(win,Qt.Key_T,Qt.ControlModifier)
 dump("manual")
 QTest.keyClick(win,Qt.Key_Escape)
-ctl.result.emit("11:45:00","pl","Dzień dobry, czy możemy przełożyć nasze spotkanie na jutro rano?","Good morning, would it be possible to reschedule our meeting for tomorrow morning?")
+ctl.result.emit("11:45:00","pl","OK, 10:00.","Okay, ten o’clock.")
 QTest.qWait(200)
+dump("active")
 QTest.keyClick(win,Qt.Key_F8)
 dump("mini")
 QTest.keyClick(win,Qt.Key_F8)
